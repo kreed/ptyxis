@@ -1143,6 +1143,29 @@ ptyxis_run_context_push_scope_cb (PtyxisRunContext    *self,
       ptyxis_run_context_append_argv (self, "--collect");
       ptyxis_run_context_append_argv (self, "--quiet");
       ptyxis_run_context_append_argv (self, "--same-dir");
+
+      /* Terminal children are owned by their PTY, not by systemd. Leave them
+       * out of the scope's kill logic: on stop, systemd signals only the
+       * scope's main process, and a scope has none, so nothing is killed and
+       * the unit goes down immediately. The child sees the hangup when the
+       * terminal closes its side of the PTY, which is the mechanism it already
+       * expects, and anything that outlives that -- a multiplexer server, say
+       * -- is reaped with the rest of the session.
+       *
+       * With the default KillMode=control-group the whole tree is SIGTERMed at
+       * once instead, which breaks multiplexers that split a client from a
+       * server: the server dies instantly while the client is still waiting on
+       * it to answer a detach, so the client hangs and the scope sits there for
+       * the full stop timeout (45s by default) before it is SIGKILLed. That
+       * stall lands on every logout and reboot.
+       *
+       * SIGHUP alongside SIGTERM is what shells expect of a vanishing
+       * terminal; it is inert while KillMode=process leaves the tree alone,
+       * but it keeps the intent recorded and correct if that ever changes.
+       */
+      ptyxis_run_context_append_argv (self, "--property=KillMode=process");
+      ptyxis_run_context_append_argv (self, "--property=SendSIGHUP=yes");
+
       ptyxis_run_context_append_formatted (self, "--unit=ptyxis-spawn-%s.scope", uuid);
     }
 
