@@ -228,7 +228,7 @@ ptyxis_agent_pty_new_producer (int      consumer_fd,
 {
   int fd;
 
-  if (-1 == (fd = ptyxis_pty_create_producer (consumer_fd, FALSE)))
+  if (-1 == (fd = ptyxis_pty_create_producer (consumer_fd, TRUE)))
     {
       int errsv = errno;
       g_set_error_literal (error,
