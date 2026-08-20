@@ -182,17 +182,21 @@ foreach link_arg: test_link_args
   endif
 endforeach
 
-subdir('data')
 subdir('agent')
-subdir('src')
-subdir('po')
-subdir('man')
-subdir('testsuite')
+if not get_option('agent-only')
+  subdir('data')
+  subdir('src')
+  subdir('po')
+  subdir('man')
+  subdir('testsuite')
+endif
 
 configure_file(output: 'config.h', configuration: config_h)
 
-gnome.post_install(
-     glib_compile_schemas: true,
-    gtk_update_icon_cache: true,
-  update_desktop_database: true,
-)
+if not get_option('agent-only')
+  gnome.post_install(
+       glib_compile_schemas: true,
+      gtk_update_icon_cache: true,
+    update_desktop_database: true,
+  )
+endif
